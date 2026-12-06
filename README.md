@@ -95,17 +95,21 @@ artifacts/life-os-debug.apk
 ## 开发与 Web 测试
 
 ```bash
-npm test           # Node 内置测试运行器：模型、校验、财务公式与服务端接口
-npm run build      # TypeScript 检查 + Vite 生产构建
-npm run build:web  # 子路径部署用的构建，输出 dist-web/
-npm run test:e2e   # Web 浏览器端到端测试，不是 Android 原生测试
+npm test                # 模型、校验、财务公式与服务端接口（80 项）
+npm run build           # TypeScript 检查 + Vite 生产构建
+npm run build:web       # 子路径部署用的构建，输出 dist-web/
+npm run test:e2e        # Web 浏览器端到端测试，不是 Android 原生测试（16 项）
+npm run test:e2e:responsive  # 七种视口 + 键盘操作（28 项）
+npm run test:e2e:a11y        # 可访问性与对比度（11 项）
 ```
+
+最近一轮的真实测试结果、缺陷清单与未验证项见 **[产品测试报告](docs/product-test-report.md)**（v0.2.0：自动化 141 项全部通过、0 跳过；Android 原生备份链路仍未在真机验收）。
 
 E2E 使用 `playwright-core`，需自行安装 Chromium / Chrome / Edge，必要时通过环境变量 `BROWSER_PATH` 指定可执行文件。测试启动临时本机 5178 端口服务，使用隔离的浏览器上下文，生成 `screenshots/desktop.png` 和 `screenshots/mobile.png`；请保留在本地，不上传截图或个人数据。
 
 Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损坏数据保护、多标签页、离线重载与移动布局。**这些测试不能替代 Android 真机上的 SAF、返回键、生命周期及兼容性验证。** 本应用 debug WebView 的可选真机冒烟脚本为 `tests/android-smoke.mjs`，连接方法、已测范围及未测项见 [Android 测试记录](docs/android-testing.md)。
 
-仓库本地备有 GitHub Actions 工作流草稿（Ubuntu / Node.js 24：类型检查、格式检查、`npm run build`、`npm run build:web`、单元与服务端测试、Web E2E，再用 JDK 21 和 Android API 36 构建 debug APK），但**尚未推送、也从未运行**：当前 GitHub 令牌缺少 `workflow` 权限。取得该权限后仍需先跑一次，以实际结果为准。它不运行 Android 设备测试，也不使用 release 签名密钥。
+仓库本地备有 GitHub Actions 工作流草稿（Ubuntu / Node.js 24：类型检查、格式检查、`npm run build`、`npm run build:web`、`npm run test:all`、`npm run test:e2e:all`，再用 JDK 21 和 Android API 36 构建 debug APK），但**尚未推送、也从未运行**：当前 GitHub 令牌缺少 `workflow` 权限。取得该权限后仍需先跑一次，以实际结果为准。它不运行 Android 设备测试，也不使用 release 签名密钥。
 
 ## 当前边界
 
@@ -124,6 +128,7 @@ Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损
 - `src/platform.ts`：Web 下载、Android 原生备份桥接、可选服务器快照接口。
 - `server/index.mjs`：零依赖静态托管与令牌快照服务；`scripts/build-web.mjs`：子路径构建。
 - `docs/server-hosting.md`：自建服务器与 Tailscale Funnel 部署说明。
+- `docs/product-test-report.md`：最近一轮产品测试报告（结果、缺陷、未验证项）。
 - `android/`：Capacitor Android 工程与 SAF 插件。
 - `scripts/build-android.mjs`：debug APK 构建与复制。
 - `public/sw.js`：仅 Web 使用的离线应用壳缓存。

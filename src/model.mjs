@@ -113,7 +113,10 @@ export function finance(state, now = new Date()) {
     average,
     stable,
     total: state.assets.reduce((s, a) => s + a.amount, 0),
-    freedom: average > 0 ? Math.floor(Math.max(0, stable) / average) : null,
+    // Amounts are floats, so 0.3 / 0.1 can land on 2.9999999999999996; nudge
+    // values that are already within float noise of an integer before flooring.
+    freedom:
+      average > 0 ? Math.floor(Math.max(0, stable) / average + 1e-9) : null,
   };
 }
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

@@ -67,6 +67,7 @@ import {
   saveServerConfig,
   uploadSnapshot,
 } from './platform';
+import { hideDecorativeIcons } from './a11y';
 import './style.css';
 
 const nav = [
@@ -720,10 +721,10 @@ function App() {
   const focusCard = (full = false) => (
     <section className={`card focus-card ${full ? 'focus-full' : ''}`}>
       <div className="card-head">
-        <h3>
+        <h2>
           <Timer size={17} />
           专注当下
-        </h3>
+        </h2>
         <span className="tiny-tag">
           {Math.round(state.timer.duration / 60)} 分钟
         </span>
@@ -1094,10 +1095,10 @@ function App() {
                 <div className="dashboard-left">
                   <section className="card today-tasks">
                     <div className="card-head">
-                      <h3>
+                      <h2>
                         <span className="section-line" />
                         今天想完成的事 <small>{pending.length}</small>
-                      </h3>
+                      </h2>
                       <button
                         className="text-button muted"
                         onClick={() => go('tasks')}
@@ -1112,10 +1113,10 @@ function App() {
                   </section>
                   <section className="card">
                     <div className="card-head">
-                      <h3>
+                      <h2>
                         <span className="section-line lavender" />
                         习惯，是日子的复利
-                      </h3>
+                      </h2>
                       <button
                         className="text-button muted"
                         onClick={() => go('habits')}
@@ -1127,7 +1128,7 @@ function App() {
                   </section>
                   <section className="card rhythm-card">
                     <div className="card-head">
-                      <h3>生活的节奏</h3>
+                      <h2>生活的节奏</h2>
                       <span className="muted small">近 84 天的专注足迹</span>
                     </div>
                     <Heatmap sessions={state.sessions} clock={clock} />
@@ -1137,10 +1138,10 @@ function App() {
                   {focusCard()}
                   <section className="freedom-preview">
                     <div className="card-head">
-                      <h3>
+                      <h2>
                         <Sparkles size={16} />
                         我的自由储备
-                      </h3>
+                      </h2>
                       <ArrowUpRight size={17} />
                     </div>
                     <div className="freedom-number">
@@ -1173,7 +1174,7 @@ function App() {
                   </section>
                   <section className="card dates-card">
                     <div className="card-head">
-                      <h3>值得期待</h3>
+                      <h2>值得期待</h2>
                       <button
                         className="icon-button"
                         title="添加重要日子"
@@ -1243,6 +1244,7 @@ function App() {
                 <label className="search">
                   <Search size={16} />
                   <input
+                    aria-label="搜索任务"
                     placeholder="搜索任务…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -1272,7 +1274,7 @@ function App() {
               <div className="banner">
                 <Sprout size={28} />
                 <div>
-                  <h3>每一次打卡，都是在给未来的自己投票。</h3>
+                  <h2>每一次打卡，都是在给未来的自己投票。</h2>
                   <p>
                     今天已完成 {habitsDone} / {state.habits.length} 个习惯 ·
                     最近 7 天的足迹就在右侧。
@@ -1288,7 +1290,7 @@ function App() {
                 {focusCard(true)}
                 <section className="card">
                   <div className="card-head">
-                    <h3>每一段时间，都有回响</h3>
+                    <h2>每一段时间，都有回响</h2>
                   </div>
                   <div className="focus-totals">
                     <div>
@@ -1306,7 +1308,7 @@ function App() {
                     </div>
                   </div>
                   <Heatmap sessions={state.sessions} clock={clock} />
-                  <h4>最近的专注</h4>
+                  <h3>最近的专注</h3>
                   {state.sessions.length ? (
                     state.sessions
                       .slice(-6)
@@ -1365,12 +1367,13 @@ function App() {
               <div className="expenses-layout">
                 <section className="card">
                   <div className="list-toolbar">
-                    <h3>
+                    <h2>
                       收支明细 <small>支出 {state.expenses.length} 笔</small>
-                    </h3>
+                    </h2>
                     <label className="search">
                       <Search size={16} />
                       <input
+                        aria-label="搜索账单"
                         placeholder="搜索账单…"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
@@ -1414,7 +1417,7 @@ function App() {
                   )}
                 </section>
                 <section className="card">
-                  <h3>本月支出分布</h3>
+                  <h2>本月支出分布</h2>
                   <div className="category-bars">
                     {[
                       '餐饮',
@@ -1487,7 +1490,7 @@ function App() {
               </div>
               <section className="card">
                 <div className="card-head">
-                  <h3>我的账户</h3>
+                  <h2>我的账户</h2>
                   <span className="small muted">不连接银行 · 无实时行情</span>
                 </div>
                 {state.assets.length ? (
@@ -1563,7 +1566,7 @@ function App() {
               <div className="freedom-layout">
                 <section className="card">
                   <div className="card-head">
-                    <h3>一年自由方格</h3>
+                    <h2>一年自由方格</h2>
                     <span className="muted small">每一格代表 1 天</span>
                   </div>
                   <div className="freedom-pixels">
@@ -1583,7 +1586,7 @@ function App() {
                   </p>
                 </section>
                 <section className="card">
-                  <h3>做一个小小的试算</h3>
+                  <h2>做一个小小的试算</h2>
                   <p className="muted small">
                     如果计划买一件东西，会用掉多少自由？
                   </p>
@@ -1655,6 +1658,7 @@ function App() {
                 <label className="search">
                   <Search size={16} />
                   <input
+                    aria-label="搜索记录标题或正文"
                     placeholder="搜索标题或正文…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -1684,7 +1688,7 @@ function App() {
                         className="note-link"
                         onClick={() => open('note', n.id)}
                       >
-                        <h3>{n.title}</h3>
+                        <h2>{n.title}</h2>
                         <p>{n.body || '还没有正文，点击继续书写…'}</p>
                       </button>
                       <span className="note-date">
@@ -1702,7 +1706,7 @@ function App() {
           {page === 'settings' && (
             <div className="settings-layout">
               <section className="card">
-                <h3>让这里更像你</h3>
+                <h2>让这里更像你</h2>
                 <Field label="怎么称呼你">
                   <input
                     maxLength={60}
@@ -1740,10 +1744,10 @@ function App() {
                 </p>
               </section>
               <section className="card">
-                <h3>
+                <h2>
                   <ShieldCheck size={18} />
                   你的数据，由你保管
-                </h3>
+                </h2>
                 <p className="settings-copy">
                   {isAndroid
                     ? '所有记录默认只存储在当前 Android 应用的本地数据中。卸载或清除应用数据会丢失记录，请定期导出到应用之外。只有你主动使用下方的服务器快照时，数据才会发送到你自己的服务器。'
@@ -1784,10 +1788,10 @@ function App() {
                 </div>
               </section>
               <section className="card">
-                <h3>
+                <h2>
                   <Server size={18} />
                   服务器快照（可选）
-                </h3>
+                </h2>
                 <p className="settings-copy">
                   将当前记录手动上传到你自己的服务器，或在另一台设备上取回。不会自动同步，也不会在后台联网；恢复前会先确认并保留本机快照。
                 </p>
@@ -1844,7 +1848,7 @@ function App() {
                 </div>
               </section>
               <section className="card">
-                <h3>一个轻量、诚实的开始</h3>
+                <h2>一个轻量、诚实的开始</h2>
                 <p className="settings-copy">
                   生活 OS v0.2.0 · 本地优先 Web / Android 应用。灵感来自
                   YouMingKaMi 的 SELF
@@ -1867,7 +1871,7 @@ function App() {
                 </a>
               </section>
               <section className="card danger-zone">
-                <h3>重新开始</h3>
+                <h2>重新开始</h2>
                 <p className="muted small">
                   清除当前全部记录，或重新载入演示数据。操作前请先导出备份。
                 </p>
@@ -2306,6 +2310,7 @@ function Heatmap({
     </div>
   );
 }
+hideDecorativeIcons();
 createRoot(document.getElementById('root')!).render(<App />);
 if (!isAndroid && import.meta.env.PROD && 'serviceWorker' in navigator)
   window.addEventListener('load', () => {

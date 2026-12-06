@@ -76,10 +76,10 @@ function sendJson(res, status, value) {
 }
 
 function tokenOk(header) {
-  const given =
-    typeof header === 'string' && header.startsWith('Bearer ')
-      ? header.slice(7).trim()
-      : '';
+  // Strict contract: exactly "Bearer <token>", no extra whitespace around either part.
+  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return false;
+  const given = header.slice(7);
+  if (given !== given.trim()) return false;
   const a = Buffer.from(given);
   const b = Buffer.from(config.token);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -100,6 +100,13 @@ function rateLimited(ip) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
+    // Reject oversized uploads before buffering anything.
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > MAX_BODY) {
+      req.resume();
+      reject(Object.assign(new Error('请求体超过 20 MB'), { status: 413 }));
+      return;
+    }
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
@@ -118,9 +125,23 @@ function readBody(req) {
 
 async function writeAtomic(file, text) {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, text, { mode: 0o600 });
-  await fs.rename(tmp, file);
+  // Unique per write: concurrent PUTs must never share a temp path.
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await fs.writeFile(tmp, text, { mode: 0o600 });
+    await fs.rename(tmp, file);
+  } catch (e) {
+    await fs.unlink(tmp).catch(() => {});
+    throw e;
+  }
+}
+
+// One writer at a time: history rotation and the snapshot replace must not interleave.
+let writeChain = Promise.resolve();
+function serialize(task) {
+  const run = writeChain.then(task, task);
+  writeChain = run.catch(() => {});
+  return run;
 }
 
 async function rotateHistory() {
@@ -151,6 +172,11 @@ async function handleApi(req, res, rest) {
     return sendJson(res, 401, { error: '访问令牌无效' });
   }
   const file = path.join(dataDir, 'state.json');
+  const allowed = { snapshot: ['GET', 'PUT'], snapshots: ['GET'] }[rest];
+  if (allowed && !allowed.includes(req.method)) {
+    res.setHeader('Allow', allowed.join(', '));
+    return sendJson(res, 405, { error: '不支持的请求方法' });
+  }
   if (rest === 'snapshot' && req.method === 'GET') {
     if (!existsSync(file))
       return sendJson(res, 404, { error: '服务器上还没有快照' });
@@ -184,8 +210,10 @@ async function handleApi(req, res, rest) {
       serverVersion: 1,
       data,
     };
-    await rotateHistory();
-    await writeAtomic(file, JSON.stringify(envelope, null, 2));
+    await serialize(async () => {
+      await rotateHistory();
+      await writeAtomic(file, JSON.stringify(envelope, null, 2));
+    });
     return sendJson(res, 200, {
       ok: true,
       savedAt,
@@ -211,8 +239,14 @@ async function handleApi(req, res, rest) {
 }
 
 async function serveStatic(req, res, restPath) {
-  let rel = decodeURIComponent(restPath.slice(1));
-  if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+  let rel;
+  try {
+    rel = decodeURIComponent(restPath.slice(1));
+  } catch {
+    return sendJson(res, 400, { error: '请求地址无效' });
+  }
+  rel = rel.replace(/\/+$/, '');
+  if (rel === '') rel = 'index.html';
   // Never serve dotfiles (repository metadata, editor state) from the web root.
   if (rel.split('/').some((part) => part.startsWith('.')))
     return sendJson(res, 404, { error: '文件不存在' });

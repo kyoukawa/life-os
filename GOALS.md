@@ -33,6 +33,33 @@
 - [x] Android APK 重新构建并安装到真机（真机 UI 交互待解锁后补测）。
 - [ ] 真机 SAF 导出/导入、返回键、进程重建仍未验收。
 
+## 第三阶段目标：充分产品测试与公开报告
+
+总目标：在无法解锁真机的前提下，尽可能用可复现的自动化测试覆盖 Web、服务端与 Android 构建产物，并把测试报告作为仓库文档公开；真机未验证项必须如实标注。
+
+### 分工（多 Agent，互不重叠写入）
+
+- 功能 Agent A：多视口 / 键盘 / 可访问性 E2E，写入 `tests/e2e-responsive.mjs`、`tests/e2e-a11y.mjs`。
+- 数据 Agent B：模型、校验、财务口径边界用例，写入 `tests/model-edge.test.mjs`。
+- 服务端 Agent C：鉴权、限流、并发、大载荷、路径与响应头加固用例，写入 `tests/server-hardening.test.mjs`。
+- 审查 Agent D：只读审查安全、隐私、可访问性与数据安全，写入 `docs/review-agent.md`。
+- 集成 Agent（主）：运行全部测试、修复真实缺陷、汇总日志。
+- 报告 Agent E：仅依据集成 Agent 提供的真实日志撰写 `docs/product-test-report.md`。
+
+### 验收
+
+- [x] 新增测试全部可重复运行，失败即视为缺陷而非"预期内"：`npm test` 80 项、`npm run test:e2e` 16 项、`test:e2e:responsive` 28 项、`test:e2e:a11y` 11 项、部署实例 6 项，共 141 项通过，0 跳过。
+- [x] 缺陷修复后补充回归用例：A-01~A-06、B-001、C-01~C-06 全部修复，原先"仅记录/跳过"的用例改为强制断言。
+- [x] 报告区分"自动化已验证 / 真机未验证 / 已知限制"：见 `docs/product-test-report.md`。
+- [ ] 报告与代码提交到 GitHub 公开仓库，并可在 README 找到入口（提交后勾选）。
+
+### 第三阶段结果
+
+- 报告：[docs/product-test-report.md](docs/product-test-report.md)，README「开发与 Web 测试」有链接。
+- Agent E 因模型服务连续返回 500 未能生成报告，主控 Agent 依据本轮真实日志撰写，并按日志核对每一项数字。
+- Android 真机屏幕全程锁定，未能复测 SAF 文件读写、返回键与进程重建；仅完成 APK 静态校验与覆盖安装成功。`tests/android-cdp-functional.mjs` 在锁屏下连接 WebView devtools 超时，不作为通过依据。
+- 新增可复用脚本：`tests/deployed.mjs`（部署实例检查）、`tests/android-cdp-functional.mjs`（锁屏下的 DOM 功能检查）。
+
 ## 已知限制
 
 已通过 ADB 安装到一台 Android 17 真机，完成启动、任务新增/完成/刷新持久化、测试任务定向清理与各模块布局冒烟测试。修复了小屏侧栏设置入口不可达的问题，并增加 Web 回归用例。系统文件选择器可以打开，但实际文件读写、系统返回键、进程重建及其他设备尚未完成验收；手机自动锁屏时暂停交互，不绕过安全锁屏。详细记录见 [Android 测试记录](docs/android-testing.md)。没有云同步或后台计时通知。
