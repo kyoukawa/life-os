@@ -133,6 +133,34 @@ try {
   await page.getByRole('button', { name: '保存', exact: true }).click();
   assert.equal((await data()).assets[0].amount, 15000);
   console.log('PASS 资产与余额编辑');
+  // 常用账户模板：点一下预填名称与稳定性，金额仍由使用者填。
+  await page.getByRole('button', { name: '微信零钱', exact: true }).click();
+  assert.equal(await page.getByLabel('账户名称').inputValue(), '微信零钱');
+  assert.equal(
+    await page.getByRole('checkbox', { name: /计入稳定资产/ }).isChecked(),
+    true,
+  );
+  await page.getByLabel('人民币余额（负债填负数）').fill('13.20');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await page
+    .locator('.asset-row')
+    .filter({ hasText: '微信零钱' })
+    .getByText('¥ 13.20')
+    .waitFor();
+  await page.getByRole('button', { name: '亲属卡', exact: true }).click();
+  assert.equal(
+    await page.getByRole('checkbox', { name: /计入稳定资产/ }).isChecked(),
+    false,
+  );
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page
+    .getByRole('button', { name: '删除 微信零钱', exact: true })
+    .click();
+  assert.equal(
+    (await data()).assets.some((a) => a.name === '微信零钱'),
+    false,
+  );
+  console.log('PASS 常用账户模板（预填名称、稳定性与金额录入）');
   await nav('自由指南针');
   await page.getByLabel('计划支出（元）').fill('3000');
   await page.locator('.sim-result strong').waitFor();

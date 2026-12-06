@@ -70,6 +70,17 @@ import {
 import { hideDecorativeIcons } from './a11y';
 import './style.css';
 
+type AssetPreset = { name: string; stable: boolean };
+const ASSET_PRESETS: AssetPreset[] = [
+  { name: '微信零钱', stable: true },
+  { name: '零钱通', stable: true },
+  { name: '小金罐', stable: true },
+  { name: '银行卡', stable: true },
+  { name: '支付宝余额', stable: true },
+  { name: '亲属卡', stable: false },
+  { name: '零花钱', stable: false },
+];
+
 const nav = [
   {
     group: '我的一天',
@@ -171,6 +182,7 @@ function App() {
     null | 'task' | 'habit' | 'expense' | 'asset' | 'note' | 'event'
   >(null);
   const [editId, setEditId] = useState<string | null>(null);
+  const [assetPreset, setAssetPreset] = useState<AssetPreset | null>(null);
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('全部');
@@ -288,6 +300,7 @@ function App() {
   }, []);
   const open = (kind: NonNullable<typeof modal>, id: string | null = null) => {
     setEditId(id);
+    setAssetPreset(null);
     setModal(kind);
     if (kind === 'note')
       setNoteDraft(
@@ -301,6 +314,12 @@ function App() {
               updated: new Date().toISOString(),
             },
       );
+  };
+  // 常用账户模板：只预填名称与是否计入稳定资产，金额由使用者自己填。
+  const openAssetPreset = (preset: AssetPreset) => {
+    setEditId(null);
+    setAssetPreset(preset);
+    setModal('asset');
   };
   const remove = (
     key: 'tasks' | 'habits' | 'expenses' | 'assets' | 'notes' | 'events',
@@ -1493,6 +1512,18 @@ function App() {
                   <h2>我的账户</h2>
                   <span className="small muted">不连接银行 · 无实时行情</span>
                 </div>
+                <div className="asset-presets">
+                  {ASSET_PRESETS.map((preset) => (
+                    <button
+                      key={preset.name}
+                      className="preset-chip"
+                      onClick={() => openAssetPreset(preset)}
+                    >
+                      <Plus size={12} />
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
                 {state.assets.length ? (
                   state.assets.map((a) => (
                     <div className="asset-row" key={a.id}>
@@ -2071,7 +2102,9 @@ function App() {
                           ? modal === 'task'
                             ? state.tasks.find((t) => t.id === editId)?.title
                             : state.assets.find((a) => a.id === editId)?.name
-                          : ''
+                          : modal === 'asset' && assetPreset
+                            ? assetPreset.name
+                            : ''
                       }
                     />
                   </Field>
@@ -2193,7 +2226,9 @@ function App() {
                         defaultChecked={
                           editId
                             ? state.assets.find((a) => a.id === editId)?.stable
-                            : true
+                            : modal === 'asset' && assetPreset
+                              ? assetPreset.stable
+                              : true
                         }
                       />
                       计入稳定资产（负债也应计入）

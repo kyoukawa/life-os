@@ -332,7 +332,7 @@ try {
       await context.close();
     }
   }
-  console.log(`已知缺陷跳过 ${skipped} 项；触控尺寸仅审计，不计作合规通过`);
+  console.log(`已知缺陷跳过 ${skipped} 项；触控尺寸已作为硬性断言（>= 32×32）`);
   console.log(`全部 ${passed} 项通过`);
 } finally {
   try {

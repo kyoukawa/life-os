@@ -31,3 +31,6 @@ server/data/
 # Prepared but not publishable yet: the GitHub token in use lacks the `workflow`
 # scope, so this file cannot be pushed. Remove this line once scope is granted.
 .github/workflows/ci.yml
+
+# 本机自用导出/种子数据
+local/

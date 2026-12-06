@@ -1304,6 +1304,29 @@ footer i {
   gap: 22px;
   align-items: start;
 }
+.asset-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 6px;
+}
+.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px dashed #dde5d2;
+  border-radius: 999px;
+  background: #fbfcf8;
+  font-size: 11px;
+  color: #74855f;
+}
+.preset-chip:hover {
+  border-color: #b9c9a5;
+  color: var(--green);
+  background: #f5f8ef;
+}
 .expense-row,
 .asset-row {
   display: flex;
