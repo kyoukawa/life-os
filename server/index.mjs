@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { validateState } from '../src/model.mjs';
+import { createStore, MAX_BODY } from './store.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const configPath = process.env.LIFE_OS_CONFIG
@@ -18,7 +19,8 @@ const configPath = process.env.LIFE_OS_CONFIG
 const dataDir = process.env.LIFE_OS_DATA_DIR
   ? path.resolve(process.env.LIFE_OS_DATA_DIR)
   : path.join(root, 'server/data');
-const historyDir = path.join(dataDir, 'history');
+const store = createStore({ dataDir });
+const historyDir = store.historyDir;
 const exp = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -30,8 +32,6 @@ const exp = {
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
 };
-const MAX_BODY = 20_000_000;
-const HISTORY_KEEP = 10;
 
 async function loadConfig() {
   if (existsSync(configPath))
@@ -123,41 +123,6 @@ function readBody(req) {
   });
 }
 
-async function writeAtomic(file, text) {
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  // Unique per write: concurrent PUTs must never share a temp path.
-  const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  try {
-    await fs.writeFile(tmp, text, { mode: 0o600 });
-    await fs.rename(tmp, file);
-  } catch (e) {
-    await fs.unlink(tmp).catch(() => {});
-    throw e;
-  }
-}
-
-// One writer at a time: history rotation and the snapshot replace must not interleave.
-let writeChain = Promise.resolve();
-function serialize(task) {
-  const run = writeChain.then(task, task);
-  writeChain = run.catch(() => {});
-  return run;
-}
-
-async function rotateHistory() {
-  await fs.mkdir(historyDir, { recursive: true });
-  const current = path.join(dataDir, 'state.json');
-  if (existsSync(current)) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    await fs.copyFile(current, path.join(historyDir, `state-${stamp}.json`));
-  }
-  const files = (await fs.readdir(historyDir))
-    .filter((f) => /^state-.*\.json$/.test(f))
-    .sort();
-  for (const file of files.slice(0, Math.max(0, files.length - HISTORY_KEEP)))
-    await fs.unlink(path.join(historyDir, file)).catch(() => {});
-}
-
 async function handleApi(req, res, rest) {
   if (rateLimited(req.socket.remoteAddress || 'unknown'))
     return sendJson(res, 429, { error: '请求过多，请稍后再试' });
@@ -165,13 +130,13 @@ async function handleApi(req, res, rest) {
     return sendJson(res, 200, {
       ok: true,
       app: 'life-os',
-      saves: existsSync(path.join(dataDir, 'state.json')),
+      saves: store.hasState(),
     });
   if (!tokenOk(req.headers.authorization)) {
     res.setHeader('WWW-Authenticate', 'Bearer');
     return sendJson(res, 401, { error: '访问令牌无效' });
   }
-  const file = path.join(dataDir, 'state.json');
+  const file = store.stateFile;
   const allowed = { snapshot: ['GET', 'PUT'], snapshots: ['GET'] }[rest];
   if (allowed && !allowed.includes(req.method)) {
     res.setHeader('Allow', allowed.join(', '));
@@ -203,30 +168,12 @@ async function handleApi(req, res, rest) {
     } catch (e) {
       return sendJson(res, 422, { error: `快照校验失败：${e.message}` });
     }
-    const savedAt = new Date().toISOString();
-    const envelope = {
-      app: 'life-os',
-      exportedAt: savedAt,
-      serverVersion: 1,
-      data,
-    };
-    await serialize(async () => {
-      await rotateHistory();
-      await writeAtomic(file, JSON.stringify(envelope, null, 2));
-    });
-    return sendJson(res, 200, {
-      ok: true,
-      savedAt,
-      bytes: Buffer.byteLength(JSON.stringify(envelope)),
-    });
+    // IO failures (read-only disk, bad history path) must surface as 500, not 422.
+    const saved = await store.writeState(data, { source: 'http' });
+    return sendJson(res, 200, { ok: true, ...saved });
   }
   if (rest === 'snapshots' && req.method === 'GET') {
-    const files = existsSync(historyDir)
-      ? (await fs.readdir(historyDir))
-          .filter((f) => f.endsWith('.json'))
-          .sort()
-          .reverse()
-      : [];
+    const files = await store.listHistory();
     return sendJson(res, 200, {
       snapshots: files.map((f) => ({
         name: f,

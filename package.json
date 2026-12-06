@@ -1,6 +1,6 @@
 {
   "name": "life-os",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,7 +20,8 @@
     "test:e2e:a11y": "node tests/e2e-a11y.mjs",
     "test:e2e:all": "node tests/e2e.mjs && node tests/e2e-responsive.mjs && node tests/e2e-a11y.mjs",
     "test:server": "node --test tests/server.test.mjs tests/server-hardening.test.mjs",
-    "test:all": "npm test && npm run test:server"
+    "test:all": "npm test && npm run test:server",
+    "mcp": "node server/mcp.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

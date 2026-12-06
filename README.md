@@ -92,18 +92,42 @@ artifacts/life-os-debug.apk
 
 完整说明见 [PRIVACY.md](PRIVACY.md)。不要将备份、个人数据或含私人信息的截图公开上传。
 
+## 用 AI 客户端读写（MCP）
+
+`server/mcp.mjs` 是一个零依赖的本地 MCP 服务器，让 Claude Desktop、Cursor、Pi 等 AI 客户端通过 stdio 查看并修改**服务器快照**：总览财务、列任务、记支出、打卡、写记录、恢复历史快照，共 16 个工具。
+
+```bash
+npm run mcp                       # 启动，数据目录默认 server/data
+node server/mcp.mjs --read-only   # 只读模式：拒绝一切写入
+```
+
+客户端通用配置：
+
+```json
+{
+  "mcpServers": {
+    "life-os": {
+      "command": "node",
+      "args": ["C:/Users/chuan/projects/life-os/server/mcp.mjs"]
+    }
+  }
+}
+```
+
+**它不是实时同步**：AI 改完需在 App 里「设置与备份 → 从服务器恢复」；你在 App 里改完需「上传到服务器」后 AI 才能看到。工具清单、安全说明与已验证范围见 [docs/mcp.md](docs/mcp.md)。
+
 ## 开发与 Web 测试
 
 ```bash
-npm test                # 模型、校验、财务公式与服务端接口（80 项）
+npm test                # 模型、校验、财务公式、服务端接口与 MCP 协议（93 项）
 npm run build           # TypeScript 检查 + Vite 生产构建
 npm run build:web       # 子路径部署用的构建，输出 dist-web/
-npm run test:e2e        # Web 浏览器端到端测试，不是 Android 原生测试（16 项）
+npm run test:e2e        # Web 浏览器端到端测试，不是 Android 原生测试（17 项）
 npm run test:e2e:responsive  # 七种视口 + 键盘操作（28 项）
 npm run test:e2e:a11y        # 可访问性与对比度（11 项）
 ```
 
-最近一轮的真实测试结果、缺陷清单与未验证项见 **[产品测试报告](docs/product-test-report.md)**（v0.2.0：自动化 141 项全部通过、0 跳过；Android 原生备份链路仍未在真机验收）。
+最近一轮的真实测试结果、缺陷清单与未验证项见 **[产品测试报告](docs/product-test-report.md)**（v0.3.0：自动化 142 项全部通过、0 跳过；Android 原生备份链路仍未在真机验收）。
 
 E2E 使用 `playwright-core`，需自行安装 Chromium / Chrome / Edge，必要时通过环境变量 `BROWSER_PATH` 指定可执行文件。测试启动临时本机 5178 端口服务，使用隔离的浏览器上下文，生成 `screenshots/desktop.png` 和 `screenshots/mobile.png`；请保留在本地，不上传截图或个人数据。
 
@@ -126,8 +150,10 @@ Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损
 
 - `src/main.tsx`：界面与应用状态；`src/model.mjs`：可测试的业务逻辑。
 - `src/platform.ts`：Web 下载、Android 原生备份桥接、可选服务器快照接口。
-- `server/index.mjs`：零依赖静态托管与令牌快照服务；`scripts/build-web.mjs`：子路径构建。
+- `server/index.mjs`：零依赖静态托管与令牌快照服务；`server/store.mjs`：HTTP 与 MCP 共用的快照存储；`server/mcp.mjs`：本地 MCP 服务器。
+- `scripts/build-web.mjs`：子路径构建。
 - `docs/server-hosting.md`：自建服务器与 Tailscale Funnel 部署说明。
+- `docs/mcp.md`：AI 客户端（MCP）接入说明与工具清单。
 - `docs/product-test-report.md`：最近一轮产品测试报告（结果、缺陷、未验证项）。
 - `android/`：Capacitor Android 工程与 SAF 插件。
 - `scripts/build-android.mjs`：debug APK 构建与复制。

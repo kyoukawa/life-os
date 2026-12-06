@@ -1826,6 +1826,11 @@ function App() {
                 <p className="settings-copy">
                   将当前记录手动上传到你自己的服务器，或在另一台设备上取回。不会自动同步，也不会在后台联网；恢复前会先确认并保留本机快照。
                 </p>
+                <p className="settings-copy muted">
+                  本地 AI 客户端可通过 MCP 读写这些快照（启动命令 npm run
+                  mcp，说明见仓库 docs/mcp.md）。AI
+                  改动后需在这里点「从服务器恢复」才能看到。
+                </p>
                 <Field label="服务器地址">
                   <input
                     type="url"

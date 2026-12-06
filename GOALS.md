@@ -60,6 +60,31 @@
 - Android 真机屏幕全程锁定，未能复测 SAF 文件读写、返回键与进程重建；仅完成 APK 静态校验与覆盖安装成功。`tests/android-cdp-functional.mjs` 在锁屏下连接 WebView devtools 超时，不作为通过依据。
 - 新增可复用脚本：`tests/deployed.mjs`（部署实例检查）、`tests/android-cdp-functional.mjs`（锁屏下的 DOM 功能检查）。
 
+## 第四阶段目标：AI MCP 控制
+
+总目标：让本地 AI 客户端（Claude Desktop / Cursor / Pi 等）通过 MCP 读写生活 OS 的服务器快照，而不是只做展示。
+
+### 分工
+
+- 存储 Agent（主）：把快照读写从 HTTP 服务抽出为 `server/store.mjs`，供 HTTP 与 MCP 共用，保证原子写入、历史轮换、`validateState` 校验一致。
+- 协议 Agent（主）：实现 `server/mcp.mjs`：stdio + JSON-RPC 2.0、`initialize` / `ping` / `tools/list` / `tools/call`、16 个工具、只读模式、参数校验与中文错误。
+- 测试 Agent（主）：`tests/mcp.test.mjs` 13 项，覆盖握手、工具清单、空库写入、增删改查、9 类非法输入、财务口径一致、习惯连击、记录搜索、历史恢复与路径穿越、只读拦截、并发写入、与 HTTP 共库、损坏快照不崩溃。
+- 文档 Agent（主）：`docs/mcp.md` + README 章节，写清"非实时同步、需手动上传/恢复"的同步模型与真实验证范围。
+
+### 验收
+
+- [x] `npm test` 93 项全部通过（原 80 项 + MCP 13 项），0 跳过、0 失败。
+- [x] 服务端重构后原接口测试不回退：`tests/server.test.mjs`、`tests/server-hardening.test.mjs` 20 项通过（含"写入失败不破坏旧文件"返回 500 的回归）。
+- [x] MCP 与 HTTP 共用同一份快照：MCP 写入的文件可被 `createStore` 读取并通过校验，`source` 记为 `mcp`。
+- [x] 真实 MCP 客户端连接成功：`pi mcp list` 显示 `lifeos: connected, 16 tools`，工具名与描述正常枚举。
+- [x] 文档明确不谎报：写明未在 Claude Desktop / Cursor 实跑、未在交互式会话中让模型真正调用工具、无多客户端并发与超大状态耗时数据。
+
+### 第四阶段结果
+
+- 新增文件：`server/store.mjs`（共用存储）、`server/mcp.mjs`（MCP 服务器）、`tests/mcp.test.mjs`（13 项）、`docs/mcp.md`。
+- `server/index.mjs` 改为复用 store，接口行为不变；`npm run mcp` 为启动脚本。
+- 同步模型仍是手动的：AI 改动需在 App 里「从服务器恢复」，App 改动需「上传到服务器」，不做实时双向同步。
+
 ## 已知限制
 
 已通过 ADB 安装到一台 Android 17 真机，完成启动、任务新增/完成/刷新持久化、测试任务定向清理与各模块布局冒烟测试。修复了小屏侧栏设置入口不可达的问题，并增加 Web 回归用例。系统文件选择器可以打开，但实际文件读写、系统返回键、进程重建及其他设备尚未完成验收；手机自动锁屏时暂停交互，不绕过安全锁屏。详细记录见 [Android 测试记录](docs/android-testing.md)。没有云同步或后台计时通知。
