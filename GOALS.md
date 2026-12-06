@@ -17,7 +17,7 @@
 - [x] Android APK 编译成功并通过 apksigner v2 签名验证。
 - [x] 排除个人记录、APK、签名密钥、SDK 本机路径和 Agent 会话。
 - [x] 许可证、隐私说明、构建与使用文档齐全。
-- [ ] GitHub 公开仓库推送成功，远端提交与本机一致。
+- [x] GitHub 公开仓库推送成功：<https://github.com/kyoukawa/life-os>（MIT，main 分支）。
 
 ## 已知限制
 
