@@ -1,0 +1,8 @@
+{
+  "singleQuote": true,
+  "trailingComma": "all",
+  "overrides": [
+    { "files": "*.webmanifest", "options": { "parser": "json" } },
+    { "files": "*.svg", "options": { "parser": "html" } }
+  ]
+}

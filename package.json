@@ -1,0 +1,40 @@
+{
+  "name": "life-os",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "npm run build && node tests/e2e.mjs",
+    "format": "prettier --write src tests public/*.{js,svg,webmanifest} *.json *.ts *.html README.md",
+    "android:sync": "npm run build && cap sync android",
+    "android:build": "npm run android:sync && node scripts/build-android.mjs",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
+    "typescript": "~5.7.3",
+    "vite": "^6.4.3"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
+  },
+  "license": "MIT",
+  "description": "Local-first personal life dashboard for Web and Android"
+}
