@@ -4,7 +4,7 @@
 
 **Android 版将 Web 资源打包在 APK 内，首次启动即可离线使用，不依赖电脑服务。** Web 版也可独立运行；生产构建首次访问并完成缓存后支持离线重载。
 
-> 当前为早期测试版，尚未进行 Android 真机测试，不保证设备兼容性。默认构建产物使用 debug 签名，仅用于测试；正式 release 签名与发布流程尚未就绪，未签名的 release 也不是可直接分发的正式版本。不要把本项目作为唯一的数据存储。
+> 当前为早期测试版，已在一台 Android 17 真机验证安装、启动、任务持久化与模块布局；备份实际文件读写、返回键和其他设备兼容性尚未完成验收（见 [Android 测试记录](docs/android-testing.md)）。默认构建产物使用 debug 签名，仅用于测试；正式 release 签名与发布流程尚未就绪，未签名的 release 也不是可直接分发的正式版本。不要把本项目作为唯一的数据存储。
 
 ## 快速开始：Web
 
@@ -98,7 +98,7 @@ npm run test:e2e   # Web 浏览器端到端测试，不是 Android 原生测试
 
 E2E 使用 `playwright-core`，需自行安装 Chromium / Chrome / Edge，必要时通过环境变量 `BROWSER_PATH` 指定可执行文件。测试启动临时本机 5178 端口服务，使用隔离的浏览器上下文，生成 `screenshots/desktop.png` 和 `screenshots/mobile.png`；请保留在本地，不上传截图或个人数据。
 
-Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损坏数据保护、多标签页、离线重载与移动布局。**这些测试不能替代 Android 真机上的 SAF、返回键、生命周期及兼容性验证。**
+Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损坏数据保护、多标签页、离线重载与移动布局。**这些测试不能替代 Android 真机上的 SAF、返回键、生命周期及兼容性验证。** 本应用 debug WebView 的可选真机冒烟脚本为 `tests/android-smoke.mjs`，连接方法、已测范围及未测项见 [Android 测试记录](docs/android-testing.md)。
 
 提供 [GitHub Actions 示例](docs/github-actions.example.yml)：Ubuntu / Node.js 24 运行 `npm ci`、`npm test`、`npm run build`，再使用 JDK 21 和 Android API 36 构建并上传 debug APK。**当前尚未启用 CI**：发布凭据没有 `workflow` 权限，因此仅提交示例，不擅自扩大授权。有相应权限后可将其复制到 `.github/workflows/ci.yml`。该工作流不运行 Web E2E 或 Android 设备测试，不使用 release 签名密钥；请以启用后的实际运行结果为准。
 

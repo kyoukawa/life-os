@@ -240,6 +240,17 @@ try {
   }
   await context.setOffline(false);
   console.log('PASS 构建版离线重载');
+  assert.ok(
+    await page.evaluate(() => localStorage.getItem('life-os:before-import')),
+  );
+  await settings();
+  await page.getByRole('button', { name: '清空全部数据', exact: true }).click();
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem('life-os:before-import')),
+    null,
+  );
+  assert.equal((await data()).tasks.length, 0);
+  console.log('PASS 清空同时移除导入前快照');
   // Corrupted local storage must never be silently replaced by demo or blank state.
   const isolated = await browser.newContext();
   const damaged = await isolated.newPage();
@@ -257,7 +268,7 @@ try {
   await isolated.close();
   console.log('PASS 损坏本地数据不被覆盖');
   const mobile = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 347, height: 715 },
     isMobile: true,
     deviceScaleFactor: 1,
   });
@@ -283,10 +294,11 @@ try {
     '我的资产',
     '自由指南针',
     '随手记录',
+    '设置与备份',
   ]) {
     await phone.getByRole('button', { name: '打开导航' }).click();
     await phone
-      .locator('.sidebar nav')
+      .locator('.sidebar')
       .getByRole('button', { name, exact: true })
       .click();
     await phone.getByRole('heading', { name, level: 1 }).waitFor();

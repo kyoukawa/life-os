@@ -1719,7 +1719,8 @@ function App() {
               <section className="card">
                 <h3>一个轻量、诚实的开始</h3>
                 <p className="settings-copy">
-                  生活 OS v0.1 · 本地优先 Web 应用。灵感来自 YouMingKaMi 的 SELF
+                  生活 OS v0.2.0 · 本地优先 Web / Android 应用。灵感来自
+                  YouMingKaMi 的 SELF
                   OS，独立实现，并非官方版本。当前提供任务、专注、习惯、支出与大件分摊、资产、自由试算和文字笔记。
                 </p>
                 <p className="settings-copy">
@@ -1794,7 +1795,7 @@ function App() {
             <span>
               把日子过成自己喜欢的样子。
               <i />
-              本地优先 · v0.1
+              本地优先 · v0.2.0
             </span>
           </footer>
         </main>
