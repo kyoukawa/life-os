@@ -42,4 +42,4 @@ npm run android:build
 
 涉及 Android 行为时，建议用虚构数据验证首次离线启动、SAF 取消与失败处理、备份往返、返回键、前后台专注恢复、清除数据后的行为。请记录设备与系统版本，不要据构建成功宣称设备测试通过。
 
-`docs/github-actions.example.yml` 提供尚未启用的 CI 示例（发布凭据缺少 `workflow` 权限）。启用后只执行模型测试、Web 构建和 debug APK 构建并上传该 APK；不运行浏览器 E2E 或设备测试，不配置 release secrets，不自动发布。以实际工作流结果为准，不预先声称 CI 已通过。
+仓库本地备有 CI 工作流草稿（类型检查、格式检查、模型与服务端测试、Web E2E、debug APK 构建），但**因令牌缺少 `workflow` 权限而尚未推送、也从未运行**。取得权限后需要先实际跑一次；不配置 release secrets，不自动发布，也不运行 Android 设备测试。以实际工作流结果为准，不预先声称 CI 已通过。

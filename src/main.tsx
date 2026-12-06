@@ -13,6 +13,8 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
+  CloudDownload,
+  CloudUpload,
   Download,
   Flame,
   Flower2,
@@ -26,6 +28,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Server,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -53,7 +56,17 @@ import {
 } from './model.mjs';
 import type { State, Page, Task, Note } from './types';
 import { App as NativeApp } from '@capacitor/app';
-import { isAndroid, NativeBackup, saveBackup } from './platform';
+import {
+  basePath,
+  checkServer,
+  downloadSnapshot,
+  isAndroid,
+  loadServerConfig,
+  NativeBackup,
+  saveBackup,
+  saveServerConfig,
+  uploadSnapshot,
+} from './platform';
 import './style.css';
 
 const nav = [
@@ -149,6 +162,8 @@ function App() {
     }
   });
   const [storageBlocked, setStorageBlocked] = useState(!!loadError.current);
+  const [server, setServer] = useState(loadServerConfig);
+  const [serverBusy, setServerBusy] = useState('');
   const [page, setPage] = useState<Page>('today');
   const [mobile, setMobile] = useState(false);
   const [modal, setModal] = useState<
@@ -366,14 +381,66 @@ function App() {
     });
     if (save) notify('已保存本次专注时长');
   }
+  function backupText() {
+    return JSON.stringify(
+      { app: 'life-os', exportedAt: new Date().toISOString(), data: state },
+      null,
+      2,
+    );
+  }
+  function updateServer(patch: Partial<ReturnType<typeof loadServerConfig>>) {
+    const next = { ...server, ...patch };
+    setServer(next);
+    saveServerConfig(next);
+  }
+  async function testServerConnection() {
+    setServerBusy('test');
+    try {
+      const health = await checkServer(server);
+      notify(
+        health.saves
+          ? '服务器可用，已存在云端快照'
+          : '服务器可用，还没有云端快照',
+      );
+    } catch (e) {
+      notify(`连接失败：${e instanceof Error ? e.message : '未知错误'}`);
+    } finally {
+      setServerBusy('');
+    }
+  }
+  async function uploadToServer() {
+    if (
+      !confirm(
+        '上传会把当前全部记录发送到该服务器，并覆盖服务器上一次的快照。确定继续吗？',
+      )
+    )
+      return;
+    setServerBusy('upload');
+    try {
+      const result = await uploadSnapshot(server, backupText());
+      notify(
+        result.savedAt
+          ? `已上传云端快照 · ${new Date(result.savedAt).toLocaleString()}`
+          : '已上传云端快照',
+      );
+    } catch (e) {
+      notify(`上传失败：${e instanceof Error ? e.message : '未知错误'}`);
+    } finally {
+      setServerBusy('');
+    }
+  }
+  async function restoreFromServer() {
+    setServerBusy('restore');
+    try {
+      applyBackup(await downloadSnapshot(server));
+    } catch (e) {
+      notify(`读取失败：${e instanceof Error ? e.message : '未知错误'}`);
+    } finally {
+      setServerBusy('');
+    }
+  }
   async function exportData(raw = false) {
-    const text = raw
-      ? localStorage.getItem(STORAGE_KEY) || '{}'
-      : JSON.stringify(
-          { app: 'life-os', exportedAt: new Date().toISOString(), data: state },
-          null,
-          2,
-        );
+    const text = raw ? localStorage.getItem(STORAGE_KEY) || '{}' : backupText();
     try {
       const saved = await saveBackup(
         text,
@@ -1679,8 +1746,8 @@ function App() {
                 </h3>
                 <p className="settings-copy">
                   {isAndroid
-                    ? '所有记录只存储在当前 Android 应用的本地数据中，不会上传服务器。卸载或清除应用数据会丢失记录，请定期导出到应用之外。电脑与手机不自动同步，可通过 JSON 备份手动迁移。'
-                    : '所有记录只存储在这个浏览器的 localStorage 中，不会上传服务器。同一浏览器的不同设备、不同端口不共享数据。清理浏览器、使用隐私模式或更换设备可能导致数据丢失，请定期导出。'}
+                    ? '所有记录默认只存储在当前 Android 应用的本地数据中。卸载或清除应用数据会丢失记录，请定期导出到应用之外。只有你主动使用下方的服务器快照时，数据才会发送到你自己的服务器。'
+                    : '所有记录默认只存储在这个浏览器的 localStorage 中。清理浏览器、使用隐私模式或更换设备可能导致数据丢失，请定期导出。只有你主动使用下方的服务器快照时，数据才会发送到你自己的服务器。'}
                 </p>
                 <div className="backup-actions">
                   <button className="primary" onClick={() => exportData()}>
@@ -1717,6 +1784,66 @@ function App() {
                 </div>
               </section>
               <section className="card">
+                <h3>
+                  <Server size={18} />
+                  服务器快照（可选）
+                </h3>
+                <p className="settings-copy">
+                  将当前记录手动上传到你自己的服务器，或在另一台设备上取回。不会自动同步，也不会在后台联网；恢复前会先确认并保留本机快照。
+                </p>
+                <Field label="服务器地址">
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://example.ts.net:10000/life-os/"
+                    value={server.url}
+                    onChange={(e) => updateServer({ url: e.target.value })}
+                  />
+                </Field>
+                <Field label="访问令牌">
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    placeholder="服务器生成的令牌"
+                    value={server.token}
+                    onChange={(e) => updateServer({ token: e.target.value })}
+                  />
+                </Field>
+                <div className="backup-actions">
+                  <button
+                    className="secondary"
+                    disabled={!!serverBusy}
+                    onClick={() => void testServerConnection()}
+                  >
+                    <Server size={16} />
+                    {serverBusy === 'test' ? '检测中…' : '测试连接'}
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={!!serverBusy}
+                    onClick={() => void uploadToServer()}
+                  >
+                    <CloudUpload size={16} />
+                    {serverBusy === 'upload' ? '上传中…' : '上传到服务器'}
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={!!serverBusy}
+                    onClick={() => void restoreFromServer()}
+                  >
+                    <CloudDownload size={16} />
+                    {serverBusy === 'restore' ? '读取中…' : '从服务器恢复'}
+                  </button>
+                </div>
+                <div className="info-note">
+                  <CircleHelp size={16} />
+                  <span>
+                    令牌只保存在本机，不包含在 JSON
+                    备份中。服务器地址和令牌请只告知自己；上传的是未加密的完整记录。
+                  </span>
+                </div>
+              </section>
+              <section className="card">
                 <h3>一个轻量、诚实的开始</h3>
                 <p className="settings-copy">
                   生活 OS v0.2.0 · 本地优先 Web / Android 应用。灵感来自
@@ -1727,7 +1854,7 @@ function App() {
                   {isAndroid
                     ? 'Android 版资源随安装包内置，首次启动也可离线使用，不依赖电脑服务。'
                     : 'Web 构建版首次访问缓存后支持离线打开；另有 Android 安装包。'}
-                  当前没有跨设备同步、账号、后台通知、银行连接或 Markdown
+                  当前没有自动跨设备同步、账号、后台通知、银行连接或 Markdown
                   渲染。退出后计时会在下次打开时结算，不会后台响铃。
                 </p>
                 <a
@@ -2182,5 +2309,7 @@ function Heatmap({
 createRoot(document.getElementById('root')!).render(<App />);
 if (!isAndroid && import.meta.env.PROD && 'serviceWorker' in navigator)
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(console.warn);
+    navigator.serviceWorker
+      .register(`${basePath}sw.js`, { scope: basePath })
+      .catch(console.warn);
   });

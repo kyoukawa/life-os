@@ -2,6 +2,8 @@
 
 总目标：将生活 OS 做成可离线运行的 Android APK，并作为 MIT 开源项目发布到 GitHub。
 
+第二阶段目标：用 Tailscale Funnel 把 Web 版挂到公网子路径，提供可选的令牌快照服务，Web 与 Android 两个产物都可用。
+
 ## 分工
 
 - 集成 Agent：Android 容器、原生文档导入导出、返回键、构建、测试与发布。
@@ -18,6 +20,18 @@
 - [x] 排除个人记录、APK、签名密钥、SDK 本机路径和 Agent 会话。
 - [x] 许可证、隐私说明、构建与使用文档齐全。
 - [x] GitHub 公开仓库推送成功：<https://github.com/kyoukawa/life-os>（MIT，main 分支）。
+
+## 第二阶段验收
+
+- [x] `server/index.mjs` 零依赖静态托管 + 令牌快照，仅监听 127.0.0.1。
+- [x] `npm run build:web` 以 `/life-os/` 为 base 构建到 `dist-web/`，SW 与 manifest 使用相对路径。
+- [x] Funnel `--set-path=/life-os` 挂载到 `https://node.tailedc20c.ts.net:10000/life-os/`，原有根路径服务未受影响。
+- [x] 设置页新增「服务器快照」：地址、令牌、测试连接、上传、恢复。
+- [x] `tests/server.test.mjs` 覆盖鉴权、校验失败保留旧快照、历史轮换、路径穿越与安全响应头。
+- [x] 公网地址实测：加载、SW 子路径作用域、离线重载、上传/恢复、导入前快照保留。
+- [x] 修复 SW 预缓存 `addAll` 重复 URL 导致安装失败（`InvalidStateError`）。
+- [x] Android APK 重新构建并安装到真机（真机 UI 交互待解锁后补测）。
+- [ ] 真机 SAF 导出/导入、返回键、进程重建仍未验收。
 
 ## 已知限制
 

@@ -24,6 +24,8 @@ npm run build
 npm run preview
 ```
 
+想在浏览器以外访问（手机、其他电脑），可用自带的服务端把构建发布到你自己的域名或 Tailscale Funnel 子路径，并用令牌手动备份快照，见 [自建服务器与公网访问](docs/server-hosting.md)。
+
 开发和预览服务仅绑定本机。固定使用同一地址：`localhost` 与 `127.0.0.1`、不同端口、不同浏览器的数据空间相互独立。开发模式不注册离线缓存；Web 离线缓存要求 HTTPS 或 localhost 等安全上下文。
 
 ## 构建 Android 测试 APK
@@ -63,7 +65,7 @@ artifacts/life-os-debug.apk
 | 我的资产   | 人民币手动余额、负债、稳定与非稳定资产区分                                           |
 | 自由指南针 | 稳定资产净额与日均成本计算、一年方格、计划消费试算                                   |
 | 随手记录   | 想法 / 日记 / 阅读分类、纯文本编辑、搜索、删除                                       |
-| 设置与备份 | 称呼、预算、JSON 导入导出与校验、演示数据、清空、存储异常提示                        |
+| 设置与备份 | 称呼、预算、JSON 导入导出与校验、可选服务器快照、演示数据、清空、存储异常提示        |
 
 首次启动显示**演示数据**，不是真实记录；可在「设置与备份」清空后开始使用。
 
@@ -81,7 +83,9 @@ artifacts/life-os-debug.apk
 - Android 数据保存在应用 WebView 的本地 `localStorage`；Web 数据保存在当前站点的 `localStorage`，主键为 `life-os:v1`。**应用未对记录或 JSON 备份进行加密。**
 - **卸载 Android 应用、清除应用数据会丢失本地记录**；清理浏览器数据、隐私模式或更换浏览器也可能丢失 Web 数据。请定期导出到应用之外，并验证备份可读取。
 - Android 导入 / 导出通过原生 **Storage Access Framework（SAF）系统文档选择器**，不申请广泛文件访问权限。用户自行选择文件及保存目的地；若选择云盘等文档提供方，该提供方可能上传文件，这不属于应用内云同步。
-- 没有账号、云同步或遥测。Android 声明的 `INTERNET` 权限用于 Capacitor/WebView 本地资源与桥接环境，本身不代表应用上传数据或主动访问外网，也不等于网络隔离保证。
+- 没有账号、云同步或遥测。默认情况下应用不会联网。只有你在「设置与备份 → 服务器快照」里填写自建服务器地址与令牌并主动上传时，整份记录才会发送到你自己的服务；不填写就不联网。
+- Android 声明的 `INTERNET` 权限用于 Capacitor/WebView 本地资源与桥接环境，本身不代表应用上传数据或主动访问外网，也不等于网络隔离保证。
+- 服务器快照同样**不加密**，且令牌只保存在本机 `localStorage`，不在 JSON 备份内。细节见 [自建服务器与公网访问](docs/server-hosting.md)。
 - Android 设置了 `allowBackup="false"`，尽力禁用系统备份；部分 OEM 的设备迁移行为仍可能不同，不能承诺所有设备都绝不复制数据。
 - 导入校验通过后才替换数据；旧数据会额外保存在同一存储的 `life-os:before-import`，不是独立备份。发现数据损坏会暂停自动保存，可先导出原始数据。
 - 同一浏览器多标签页可接收存储更新，但不合并并发编辑冲突；建议只在一个标签页编辑。
@@ -91,8 +95,9 @@ artifacts/life-os-debug.apk
 ## 开发与 Web 测试
 
 ```bash
-npm test           # Node 内置测试运行器：模型、校验与财务公式
+npm test           # Node 内置测试运行器：模型、校验、财务公式与服务端接口
 npm run build      # TypeScript 检查 + Vite 生产构建
+npm run build:web  # 子路径部署用的构建，输出 dist-web/
 npm run test:e2e   # Web 浏览器端到端测试，不是 Android 原生测试
 ```
 
@@ -100,7 +105,7 @@ E2E 使用 `playwright-core`，需自行安装 Chromium / Chrome / Edge，必要
 
 Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损坏数据保护、多标签页、离线重载与移动布局。**这些测试不能替代 Android 真机上的 SAF、返回键、生命周期及兼容性验证。** 本应用 debug WebView 的可选真机冒烟脚本为 `tests/android-smoke.mjs`，连接方法、已测范围及未测项见 [Android 测试记录](docs/android-testing.md)。
 
-提供 [GitHub Actions 示例](docs/github-actions.example.yml)：Ubuntu / Node.js 24 运行 `npm ci`、`npm test`、`npm run build`，再使用 JDK 21 和 Android API 36 构建并上传 debug APK。**当前尚未启用 CI**：发布凭据没有 `workflow` 权限，因此仅提交示例，不擅自扩大授权。有相应权限后可将其复制到 `.github/workflows/ci.yml`。该工作流不运行 Web E2E 或 Android 设备测试，不使用 release 签名密钥；请以启用后的实际运行结果为准。
+仓库本地备有 GitHub Actions 工作流草稿（Ubuntu / Node.js 24：类型检查、格式检查、`npm run build`、`npm run build:web`、单元与服务端测试、Web E2E，再用 JDK 21 和 Android API 36 构建 debug APK），但**尚未推送、也从未运行**：当前 GitHub 令牌缺少 `workflow` 权限。取得该权限后仍需先跑一次，以实际结果为准。它不运行 Android 设备测试，也不使用 release 签名密钥。
 
 ## 当前边界
 
@@ -110,16 +115,19 @@ Web E2E 涉及任务、习惯、资产、支出、笔记、专注、备份、损
 - 笔记仅纯文本，可保存 Markdown 原文但不渲染，无附件。
 - 重要日子仅一次性公历日期，不支持农历或每年自动重复。
 - Web 与 Android 存储不共享，可通过 JSON 备份手动迁移；不兼容原 SELF OS 备份，不读取或修改 Obsidian 知识库。
+- Web 版本可通过自建服务托管在任意子路径，也可用 Tailscale Funnel 暴露到公网；服务端只做静态托管与单令牌快照，不是多用户云服务。
 - Web 离线应用壳缓存不包含个人记录；更新缓存时需维护 `public/sw.js` 中的缓存版本。`vite preview` 不是生产托管服务。
 
 ## 结构与参与
 
 - `src/main.tsx`：界面与应用状态；`src/model.mjs`：可测试的业务逻辑。
-- `src/platform.ts`：Web 下载与 Android 原生备份桥接。
+- `src/platform.ts`：Web 下载、Android 原生备份桥接、可选服务器快照接口。
+- `server/index.mjs`：零依赖静态托管与令牌快照服务；`scripts/build-web.mjs`：子路径构建。
+- `docs/server-hosting.md`：自建服务器与 Tailscale Funnel 部署说明。
 - `android/`：Capacitor Android 工程与 SAF 插件。
 - `scripts/build-android.mjs`：debug APK 构建与复制。
 - `public/sw.js`：仅 Web 使用的离线应用壳缓存。
-- `tests/`：模型测试和 Web E2E。
+- `tests/`：模型测试、服务端接口测试和 Web E2E。
 
 贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 

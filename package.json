@@ -12,7 +12,10 @@
     "format": "prettier --write src tests public/*.{js,svg,webmanifest} *.json *.ts *.html README.md",
     "android:sync": "npm run build && cap sync android",
     "android:build": "npm run android:sync && node scripts/build-android.mjs",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "build:web": "node scripts/build-web.mjs",
+    "serve": "node server/index.mjs",
+    "start:server": "node server/index.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
